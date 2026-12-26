@@ -70,6 +70,10 @@ body{margin:0;padding:16px 14px 40px;font-family:-apple-system,BlinkMacSystemFon
     </div>
     <div class="title-wrap"><h1>노래하는 도레미곰</h1><p id="subtitle">전체 56곡 재생 모드</p></div>
   </div>
+  <div class="tabs">
+    <button class="tab-btn active" id="verA">📖 동화</button>
+    <button class="tab-btn" id="verB">🎵 뮤지컬</button>
+  </div>
   <div class="now-playing">
     <div class="track-meta">
       <span class="track-label" id="queueLabel">대기 중</span>
@@ -115,6 +119,8 @@ let cur = 0;
 let fails = 0;
 let loopOn = true;
 let mode = 'all';
+let ver = 'A';
+try { if (localStorage.getItem('doremi_ver') === 'B') ver = 'B'; } catch {}
 let selected = new Set(loadSelected());
 
 function loadSelected() {
@@ -129,7 +135,7 @@ function saveSelected() {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify([...selected].sort((x, y) => x - y))); } catch {}
 }
 function trackUrl(i) {
-  return 'https://www.greatbooks.co.kr/upload/cdn/qr_code/wb2/sound/' + String(i + 1).padStart(2, '0') + 'A.mp3';
+  return 'https://www.greatbooks.co.kr/upload/cdn/qr_code/wb2/sound/' + String(i + 1).padStart(2, '0') + ver + '.mp3';
 }
 function getActiveQueue() {
   if (mode === 'selected') return [...selected].sort((x, y) => x - y);
@@ -165,7 +171,9 @@ function updateUI() {
     : '번호를 누르면 해당 곡이 바로 재생됩니다.';
   $('loopBtn').classList.toggle('active', loopOn);
   $('loopBtn').textContent = loopOn ? '🔁 반복 켜짐' : '🔁 반복 꺼짐';
-  $('trackTitle').textContent = `도레미곰 ${cur + 1}번`;
+  $('trackTitle').textContent = `도레미곰 ${cur + 1}번 · ${ver === 'A' ? '동화' : '뮤지컬'}`;
+  $('verA').classList.toggle('active', ver === 'A');
+  $('verB').classList.toggle('active', ver === 'B');
   if (q.length > 0 && pos !== -1) {
     $('queueLabel').textContent = mode === 'selected'
       ? `선택 목록 ${pos + 1} / ${q.length}`
@@ -233,7 +241,7 @@ $('playPause').onclick = () => {
   const q = getActiveQueue();
   if (a.src && !a.paused) { a.pause(); return; }
   if (mode === 'selected' && q.length === 0) { $('msg').textContent = '재생할 곡을 1곡 이상 선택해 주세요.'; return; }
-  if (!a.src || (mode === 'selected' && !selected.has(cur))) { fails = 0; play(q[0]); return; }
+  if (!a.src || (mode === 'selected' && !selected.has(cur))) { fails = 0; play(q.includes(cur) ? cur : q[0]); return; }
   a.play().catch(() => {});
 };
 $('startBtn').onclick = () => {
@@ -245,6 +253,21 @@ $('startBtn').onclick = () => {
 $('prev').onclick = () => step(-1);
 $('next').onclick = () => step(1);
 $('loopBtn').onclick = () => { loopOn = !loopOn; updateUI(); };
+function setVersion(v) {
+  if (v === ver) return;
+  const playing = a.src && !a.paused;
+  ver = v;
+  fails = 0;
+  try { localStorage.setItem('doremi_ver', v); } catch {}
+  if (playing) { play(cur); return; }
+  a.removeAttribute('src');
+  a.load();
+  $('seek').value = 0;
+  $('curTime').textContent = $('durTime').textContent = '0:00';
+  updateUI();
+}
+$('verA').onclick = () => setVersion('A');
+$('verB').onclick = () => setVersion('B');
 $('tabAll').onclick = () => { mode = 'all'; updateUI(); };
 $('tabSel').onclick = () => { mode = 'selected'; updateUI(); };
 $('selectAllBtn').onclick = () => { for (let i = 0; i < N; i++) selected.add(i); saveSelected(); updateUI(); };
