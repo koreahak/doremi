@@ -268,7 +268,7 @@ function setVersion(v) {
 }
 $('verA').onclick = () => setVersion('A');
 $('verB').onclick = () => setVersion('B');
-$('tabAll').onclick = () => { mode = 'all'; updateUI(); };
+$('tabAll').onclick = () => { mode = 'all'; selected.clear(); saveSelected(); updateUI(); };
 $('tabSel').onclick = () => { mode = 'selected'; updateUI(); };
 $('selectAllBtn').onclick = () => { for (let i = 0; i < N; i++) selected.add(i); saveSelected(); updateUI(); };
 $('clearSelBtn').onclick = () => { selected.clear(); saveSelected(); updateUI(); };
