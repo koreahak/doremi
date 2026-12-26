@@ -1,54 +1,290 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>연속재생기</title>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>노래하는 도레미곰</title>
 <style>
-:root{color-scheme:light dark}
-body{font-family:sans-serif;max-width:480px;margin:auto;padding:16px}
-input,button{font-size:16px;padding:10px;box-sizing:border-box}
-input,audio{width:100%;margin-bottom:8px}
-#list{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px}
-.on{background:#2563eb;color:#fff}
-</style></head><body>
-<h2>노래하는 도레미곰 (1~56)</h2>
-<button id="start">처음부터 재생</button>
-<p id="msg"></p>
-<audio id="a" controls></audio>
-<button id="prev">이전</button> <button id="next">다음</button>
-<label><input type="checkbox" id="loop" style="width:auto"> 전체 반복</label>
-<div id="list"></div>
+:root{color-scheme:light dark;--bg:#fffbf5;--card:#fff;--text:#2c241b;--muted:#7a6b5c;--border:#f0e6d8;--accent:#f59e0b;--accent-strong:#d97706;--accent-soft:#fef3c7;--accent-text:#fff;--chip-bg:#faf5ee;--shadow:0 10px 28px rgba(44,36,27,.08)}
+@media (prefers-color-scheme:dark){:root{--bg:#171411;--card:#221d18;--text:#f7f1e8;--muted:#b0a395;--border:#383028;--accent:#f59e0b;--accent-strong:#fbbf24;--accent-soft:#3a2e1a;--accent-text:#1c1610;--chip-bg:#2c251f;--shadow:0 10px 28px rgba(0,0,0,.35)}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;padding:16px 14px 40px;font-family:-apple-system,BlinkMacSystemFont,"Pretendard","Apple SD Gothic Neo","Noto Sans KR",sans-serif;background:var(--bg);color:var(--text);display:flex;justify-content:center}
+.app{width:100%;max-width:460px;display:flex;flex-direction:column;gap:14px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:22px;padding:18px;box-shadow:var(--shadow)}
+.header{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.logo{width:44px;height:44px;border-radius:14px;background:var(--accent-soft);display:grid;place-items:center;flex-shrink:0}
+.title-wrap h1{margin:0;font-size:19px;font-weight:800;letter-spacing:-.02em}
+.title-wrap p{margin:2px 0 0;font-size:13px;color:var(--muted)}
+.now-playing{background:var(--chip-bg);border:1px solid var(--border);border-radius:16px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.track-meta{display:flex;flex-direction:column;gap:2px;min-width:0}
+.track-label{font-size:12px;font-weight:600;color:var(--accent-strong)}
+.track-name{font-size:20px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.status-msg{font-size:12px;color:var(--muted);min-height:16px;margin-top:2px}
+.eq{display:flex;align-items:flex-end;gap:3px;height:20px;flex-shrink:0}
+.eq span{width:4px;height:6px;border-radius:99px;background:var(--accent);transition:height .2s ease}
+.eq.playing span:nth-child(1){animation:bounce .7s infinite ease-in-out}
+.eq.playing span:nth-child(2){animation:bounce .55s infinite ease-in-out .15s}
+.eq.playing span:nth-child(3){animation:bounce .8s infinite ease-in-out .3s}
+@keyframes bounce{0%,100%{height:5px}50%{height:20px}}
+.progress-wrap{margin-bottom:14px}
+.seek{width:100%;appearance:none;height:6px;border-radius:99px;background:var(--border);outline:none;cursor:pointer}
+.seek::-webkit-slider-thumb{appearance:none;width:16px;height:16px;border-radius:50%;background:var(--accent);box-shadow:0 2px 6px rgba(0,0,0,.2);cursor:pointer}
+.time-row{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:6px;font-variant-numeric:tabular-nums}
+.controls{display:flex;align-items:center;justify-content:center;gap:16px;margin-bottom:14px}
+.icon-btn{border:1px solid var(--border);background:var(--chip-bg);color:var(--text);width:48px;height:48px;border-radius:50%;display:grid;place-items:center;cursor:pointer;transition:transform .1s ease,background .15s ease}
+.play-btn{border:none;background:var(--accent);color:var(--accent-text);width:64px;height:64px;border-radius:50%;display:grid;place-items:center;cursor:pointer;box-shadow:0 8px 18px rgba(245,158,11,.35);transition:transform .1s ease,background .15s ease}
+.icon-btn:active,.play-btn:active{transform:scale(.94)}
+.sub-controls{display:flex;gap:8px}
+.pill-btn{flex:1;border:1px solid var(--border);background:var(--chip-bg);color:var(--text);font-size:13px;font-weight:600;padding:10px 12px;border-radius:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:background .15s ease,border-color .15s ease}
+.pill-btn.active{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-strong)}
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--chip-bg);padding:4px;border-radius:14px;border:1px solid var(--border);margin-bottom:12px}
+.tab-btn{border:none;background:transparent;color:var(--muted);font-size:14px;font-weight:700;padding:9px 10px;border-radius:10px;cursor:pointer;transition:background .15s ease,color .15s ease}
+.tab-btn.active{background:var(--card);color:var(--text);box-shadow:0 2px 6px rgba(0,0,0,.06)}
+.sel-bar{display:none;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;padding:8px 10px;background:var(--accent-soft);border-radius:12px;font-size:13px}
+.sel-bar.show{display:flex}
+.sel-count{font-weight:700;color:var(--accent-strong)}
+.sel-actions{display:flex;gap:6px}
+.mini-btn{border:1px solid var(--accent);background:var(--card);color:var(--text);font-size:12px;font-weight:600;padding:5px 9px;border-radius:8px;cursor:pointer}
+.helper-text{font-size:12px;color:var(--muted);margin:0 0 10px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.track-btn{position:relative;border:1.5px solid var(--border);background:var(--chip-bg);color:var(--text);font-size:15px;font-weight:700;padding:13px 0;border-radius:14px;cursor:pointer;transition:transform .08s ease,background .15s ease,border-color .15s ease}
+.track-btn:active{transform:scale(.95)}
+.track-btn.selected{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-strong)}
+.track-btn.selected::after{content:"✓";position:absolute;top:4px;right:6px;font-size:10px;font-weight:900;color:var(--accent-strong)}
+.track-btn.playing{background:var(--accent);border-color:var(--accent);color:var(--accent-text);box-shadow:0 4px 12px rgba(245,158,11,.3)}
+.track-btn.playing.selected::after{color:var(--accent-text)}
+</style>
+</head>
+<body>
+<div id="gate" style="position:fixed;inset:0;z-index:9;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px">
+<label for="pw">비밀번호를 입력하세요</label>
+<input id="pw" type="password" inputmode="numeric" maxlength="4" style="font-size:24px;width:160px;text-align:center;padding:10px">
+<button class="pill-btn" id="pwBtn" style="flex:none;width:160px">들어가기</button>
+<div class="status-msg" id="pwMsg"></div>
+</div>
+<main class="app">
+<section class="card">
+  <div class="header">
+    <div class="logo" aria-hidden="true">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none"><circle cx="6.5" cy="7" r="3" fill="#F59E0B"/><circle cx="17.5" cy="7" r="3" fill="#F59E0B"/><circle cx="12" cy="13" r="7.2" fill="#D97706"/><ellipse cx="12" cy="14.6" rx="3.2" ry="2.4" fill="#FEF3C7"/><circle cx="9.6" cy="11.8" r="1" fill="#2C241B"/><circle cx="14.4" cy="11.8" r="1" fill="#2C241B"/><circle cx="12" cy="13.8" r="1" fill="#2C241B"/></svg>
+    </div>
+    <div class="title-wrap"><h1>노래하는 도레미곰</h1><p id="subtitle">전체 56곡 재생 모드</p></div>
+  </div>
+  <div class="now-playing">
+    <div class="track-meta">
+      <span class="track-label" id="queueLabel">대기 중</span>
+      <div class="track-name" id="trackTitle">도레미곰 1번</div>
+      <div class="status-msg" id="msg">곡을 누르거나 재생 버튼을 눌러주세요.</div>
+    </div>
+    <div class="eq" id="eq" aria-hidden="true"><span></span><span></span><span></span></div>
+  </div>
+  <div class="progress-wrap">
+    <input type="range" id="seek" class="seek" min="0" max="100" value="0" aria-label="재생 위치">
+    <div class="time-row"><span id="curTime">0:00</span><span id="durTime">0:00</span></div>
+  </div>
+  <div class="controls">
+    <button class="icon-btn" id="prev" aria-label="이전 곡"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg></button>
+    <button class="play-btn" id="playPause" aria-label="재생 또는 일시정지"><svg id="playIcon" width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>
+    <button class="icon-btn" id="next" aria-label="다음 곡"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M16 6h2v12h-2zm-10 0v12l8.5-6z"/></svg></button>
+  </div>
+  <div class="sub-controls">
+    <button class="pill-btn" id="startBtn">처음부터 재생</button>
+    <button class="pill-btn active" id="loopBtn">🔁 반복 켜짐</button>
+  </div>
+</section>
+<section class="card">
+  <div class="tabs" role="tablist">
+    <button class="tab-btn active" id="tabAll" role="tab" aria-selected="true">전체 재생 (1~56)</button>
+    <button class="tab-btn" id="tabSel" role="tab" aria-selected="false">선택 곡만 재생</button>
+  </div>
+  <div class="sel-bar" id="selBar">
+    <span class="sel-count" id="selCount">선택됨: 0곡</span>
+    <div class="sel-actions"><button class="mini-btn" id="selectAllBtn">전체 선택</button><button class="mini-btn" id="clearSelBtn">전체 해제</button></div>
+  </div>
+  <p class="helper-text" id="helperText">번호를 누르면 해당 곡이 바로 재생됩니다.</p>
+  <div class="grid" id="list"></div>
+</section>
+</main>
+<audio id="a" preload="metadata"></audio>
 <script>
-const $=id=>document.getElementById(id), a=$('a'), N=56;
-let cur=0, fails=0;
-function trackUrl(i){
-  return 'https://www.greatbooks.co.kr/upload/cdn/qr_code/wb2/sound/'+String(i+1).padStart(2,'0')+'A.mp3';
+const $ = id => document.getElementById(id);
+const a = $('a');
+const N = 56;
+const STORAGE_KEY = 'doremigom_selected_tracks_v1';
+let cur = 0;
+let fails = 0;
+let loopOn = true;
+let mode = 'all';
+let selected = new Set(loadSelected());
+
+function loadSelected() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return [];
+    const arr = JSON.parse(raw);
+    return Array.isArray(arr) ? arr.filter(i => Number.isInteger(i) && i >= 0 && i < N) : [];
+  } catch { return []; }
 }
-function play(i){
-  cur=i; a.src=trackUrl(i); a.play().catch(()=>{});
-  $('msg').textContent=(i+1)+'번 재생 ('+(i+1)+'/'+N+')';
-  [...$('list').children].forEach((b,j)=>b.className=j===i?'on':'');
-  if('mediaSession' in navigator) navigator.mediaSession.metadata=new MediaMetadata({title:'도레미곰 '+(i+1)+'번'});
+function saveSelected() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify([...selected].sort((x, y) => x - y))); } catch {}
 }
-function step(d){
-  let i=cur+d;
-  if(i>=N){ if(!$('loop').checked) return; i=0; }
-  play(Math.max(i,0));
+function trackUrl(i) {
+  return 'https://www.greatbooks.co.kr/upload/cdn/qr_code/wb2/sound/' + String(i + 1).padStart(2, '0') + 'A.mp3';
 }
-a.onended=()=>step(1);
-a.onplaying=()=>fails=0;
-a.onerror=()=>{
-  if(++fails>=3){$('msg').textContent='연속 3곡을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.';return;}
+function getActiveQueue() {
+  if (mode === 'selected') return [...selected].sort((x, y) => x - y);
+  return Array.from({ length: N }, (_, i) => i);
+}
+function formatTime(sec) {
+  if (!isFinite(sec) || sec < 0) return '0:00';
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60);
+  return m + ':' + String(s).padStart(2, '0');
+}
+function updatePlayIcon() {
+  const paused = a.paused;
+  $('playIcon').innerHTML = paused
+    ? '<path d="M8 5v14l11-7z"/>'
+    : '<path d="M6 5h4v14H6zm8 0h4v14h-4z"/>';
+  $('eq').classList.toggle('playing', !paused);
+}
+function updateUI() {
+  const q = getActiveQueue();
+  const pos = q.indexOf(cur);
+  $('subtitle').textContent = mode === 'selected'
+    ? `선택 곡만 재생 모드 (${q.length}곡 선택)`
+    : `전체 ${N}곡 재생 모드`;
+  $('tabAll').classList.toggle('active', mode === 'all');
+  $('tabSel').classList.toggle('active', mode === 'selected');
+  $('tabAll').setAttribute('aria-selected', mode === 'all');
+  $('tabSel').setAttribute('aria-selected', mode === 'selected');
+  $('selBar').classList.toggle('show', mode === 'selected');
+  $('selCount').textContent = `선택됨: ${selected.size}곡`;
+  $('helperText').textContent = mode === 'selected'
+    ? '원하는 번호를 눌러 선택/해제한 뒤 재생 버튼을 눌러주세요. (선택 목록 자동 저장)'
+    : '번호를 누르면 해당 곡이 바로 재생됩니다.';
+  $('loopBtn').classList.toggle('active', loopOn);
+  $('loopBtn').textContent = loopOn ? '🔁 반복 켜짐' : '🔁 반복 꺼짐';
+  $('trackTitle').textContent = `도레미곰 ${cur + 1}번`;
+  if (q.length > 0 && pos !== -1) {
+    $('queueLabel').textContent = mode === 'selected'
+      ? `선택 목록 ${pos + 1} / ${q.length}`
+      : `전체 목록 ${pos + 1} / ${N}`;
+  } else {
+    $('queueLabel').textContent = mode === 'selected' ? '선택된 곡 없음' : '대기 중';
+  }
+  [...$('list').children].forEach((b, j) => {
+    b.classList.toggle('playing', j === cur);
+    b.classList.toggle('selected', selected.has(j));
+  });
+}
+function play(i) {
+  cur = i;
+  a.src = trackUrl(i);
+  a.play().catch(() => {});
+  const q = getActiveQueue();
+  const pos = q.indexOf(i);
+  $('msg').textContent = pos !== -1 ? `${i + 1}번 재생 중 (${pos + 1}/${q.length})` : `${i + 1}번 재생 중`;
+  updateUI();
+  updatePlayIcon();
+  if ('mediaSession' in navigator) {
+    navigator.mediaSession.metadata = new MediaMetadata({ title: '도레미곰 ' + (i + 1) + '번', artist: '노래하는 도레미곰' });
+  }
+}
+function step(d) {
+  const q = getActiveQueue();
+  if (q.length === 0) { $('msg').textContent = '재생할 곡을 1곡 이상 선택해 주세요.'; return; }
+  const pos = q.indexOf(cur);
+  let nextPos;
+  if (pos === -1) {
+    nextPos = 0;
+  } else {
+    nextPos = pos + d;
+    if (nextPos >= q.length) {
+      if (!loopOn) { $('msg').textContent = '재생 목록이 끝났어요.'; return; }
+      nextPos = 0;
+    } else if (nextPos < 0) {
+      nextPos = loopOn ? q.length - 1 : 0;
+    }
+  }
+  play(q[nextPos]);
+}
+a.onended = () => step(1);
+a.onplaying = () => { fails = 0; updatePlayIcon(); };
+a.onpause = () => updatePlayIcon();
+a.ontimeupdate = () => {
+  if (a.duration) {
+    $('seek').value = (a.currentTime / a.duration) * 100;
+    $('curTime').textContent = formatTime(a.currentTime);
+    $('durTime').textContent = formatTime(a.duration);
+  }
+};
+a.onloadedmetadata = () => { $('durTime').textContent = formatTime(a.duration); };
+a.onerror = () => {
+  if (++fails >= 3) {
+    $('msg').textContent = '연속 3곡을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.';
+    updatePlayIcon();
+    return;
+  }
   step(1);
 };
-$('start').onclick=()=>{fails=0;play(0)};
-$('prev').onclick=()=>step(-1);
-$('next').onclick=()=>step(1);
-for(let i=0;i<N;i++){
-  const b=document.createElement('button');
-  b.textContent=i+1; b.onclick=()=>{fails=0;play(i)}; $('list').append(b);
+$('seek').oninput = () => { if (a.duration) a.currentTime = ($('seek').value / 100) * a.duration; };
+$('playPause').onclick = () => {
+  const q = getActiveQueue();
+  if (a.src && !a.paused) { a.pause(); return; }
+  if (mode === 'selected' && q.length === 0) { $('msg').textContent = '재생할 곡을 1곡 이상 선택해 주세요.'; return; }
+  if (!a.src || (mode === 'selected' && !selected.has(cur))) { fails = 0; play(q[0]); return; }
+  a.play().catch(() => {});
+};
+$('startBtn').onclick = () => {
+  const q = getActiveQueue();
+  if (q.length === 0) { $('msg').textContent = '재생할 곡을 1곡 이상 선택해 주세요.'; return; }
+  fails = 0;
+  play(q[0]);
+};
+$('prev').onclick = () => step(-1);
+$('next').onclick = () => step(1);
+$('loopBtn').onclick = () => { loopOn = !loopOn; updateUI(); };
+$('tabAll').onclick = () => { mode = 'all'; updateUI(); };
+$('tabSel').onclick = () => { mode = 'selected'; updateUI(); };
+$('selectAllBtn').onclick = () => { for (let i = 0; i < N; i++) selected.add(i); saveSelected(); updateUI(); };
+$('clearSelBtn').onclick = () => { selected.clear(); saveSelected(); updateUI(); };
+for (let i = 0; i < N; i++) {
+  const b = document.createElement('button');
+  b.className = 'track-btn';
+  b.textContent = i + 1;
+  b.onclick = () => {
+    if (mode === 'selected') {
+      if (selected.has(i)) selected.delete(i); else selected.add(i);
+      saveSelected();
+      updateUI();
+    } else {
+      fails = 0;
+      play(i);
+    }
+  };
+  $('list').append(b);
 }
-if('mediaSession' in navigator){
-  navigator.mediaSession.setActionHandler('previoustrack',()=>step(-1));
-  navigator.mediaSession.setActionHandler('nexttrack',()=>step(1));
+if ('mediaSession' in navigator) {
+  navigator.mediaSession.setActionHandler('previoustrack', () => step(-1));
+  navigator.mediaSession.setActionHandler('nexttrack', () => step(1));
+  navigator.mediaSession.setActionHandler('play', () => $('playPause').click());
+  navigator.mediaSession.setActionHandler('pause', () => a.pause());
 }
-</script></body></html>
+updateUI();
+</script>
+<script>
+(() => {
+  const gate = document.getElementById('gate'), pw = document.getElementById('pw');
+  try { if (localStorage.getItem('doremi_unlocked') === '1') gate.style.display = 'none'; } catch {}
+  const check = () => {
+    if (pw.value !== '4208') { document.getElementById('pwMsg').textContent = '비밀번호가 달라요.'; pw.value = ''; return; }
+    gate.style.display = 'none';
+    try { localStorage.setItem('doremi_unlocked', '1'); } catch {}
+  };
+  document.getElementById('pwBtn').onclick = check;
+  pw.onkeydown = e => { if (e.key === 'Enter') check(); };
+})();
+</script>
+</body>
+</html>
