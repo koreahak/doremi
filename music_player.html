@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>연속재생기</title>
+<style>
+:root{color-scheme:light dark}
+body{font-family:sans-serif;max-width:480px;margin:auto;padding:16px}
+input,button{font-size:16px;padding:10px;box-sizing:border-box}
+input,audio{width:100%;margin-bottom:8px}
+#list{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px}
+.on{background:#2563eb;color:#fff}
+</style></head><body>
+<h2>노래하는 도레미곰 (1~56)</h2>
+<button id="start">처음부터 재생</button>
+<p id="msg"></p>
+<audio id="a" controls></audio>
+<button id="prev">이전</button> <button id="next">다음</button>
+<label><input type="checkbox" id="loop" style="width:auto"> 전체 반복</label>
+<div id="list"></div>
+<script>
+const $=id=>document.getElementById(id), a=$('a'), N=56;
+let cur=0, fails=0;
+function trackUrl(i){
+  return 'https://www.greatbooks.co.kr/upload/cdn/qr_code/wb2/sound/'+String(i+1).padStart(2,'0')+'A.mp3';
+}
+function play(i){
+  cur=i; a.src=trackUrl(i); a.play().catch(()=>{});
+  $('msg').textContent=(i+1)+'번 재생 ('+(i+1)+'/'+N+')';
+  [...$('list').children].forEach((b,j)=>b.className=j===i?'on':'');
+  if('mediaSession' in navigator) navigator.mediaSession.metadata=new MediaMetadata({title:'도레미곰 '+(i+1)+'번'});
+}
+function step(d){
+  let i=cur+d;
+  if(i>=N){ if(!$('loop').checked) return; i=0; }
+  play(Math.max(i,0));
+}
+a.onended=()=>step(1);
+a.onplaying=()=>fails=0;
+a.onerror=()=>{
+  if(++fails>=3){$('msg').textContent='연속 3곡을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.';return;}
+  step(1);
+};
+$('start').onclick=()=>{fails=0;play(0)};
+$('prev').onclick=()=>step(-1);
+$('next').onclick=()=>step(1);
+for(let i=0;i<N;i++){
+  const b=document.createElement('button');
+  b.textContent=i+1; b.onclick=()=>{fails=0;play(i)}; $('list').append(b);
+}
+if('mediaSession' in navigator){
+  navigator.mediaSession.setActionHandler('previoustrack',()=>step(-1));
+  navigator.mediaSession.setActionHandler('nexttrack',()=>step(1));
+}
+</script></body></html>
