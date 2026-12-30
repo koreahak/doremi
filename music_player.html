@@ -538,9 +538,21 @@ body{
   }
 
   a.onended = () => step(1);
-  a.onplaying = () => { fails = 0; updatePlayIcon(); };
+  const pre = typeof Audio === 'function' ? new Audio() : null;
+  function preloadNext() {
+    const q = getActiveQueue();
+    if (!pre || !q.length) return;
+    const i = q[(q.indexOf(cur) + 1) % q.length];
+    pre.preload = 'auto';
+    pre.src = trackUrl(i);
+  }
+  a.onplaying = () => { fails = 0; updatePlayIcon(); preloadNext(); };
   a.onpause = () => updatePlayIcon();
   a.ontimeupdate = () => {
+    if (document.hidden && !a.paused && a.duration > 1 && a.duration - a.currentTime < 0.4) {
+      const q = getActiveQueue();
+      if (loopOn || q.indexOf(cur) < q.length - 1) { step(1); return; }
+    }
     if (a.duration) {
       $('seek').value = (a.currentTime / a.duration) * 100;
       $('curTime').textContent = formatTime(a.currentTime);
